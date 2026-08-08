@@ -38,8 +38,15 @@ export default async function Langues() {
     return acc;
   }, {} as Record<string, typeof langues>);
 
+  // Trie chaque groupe par niveau décroissant (le plus fort niveau en premier)
+  Object.keys(groupes).forEach((type) => {
+    groupes[type].sort(
+      (a, b) => niveauToScore(b.niveau) - niveauToScore(a.niveau)
+    );
+  });
+
   return (
-    <section id="langues" className="pt-16 pb-16 sm:pb-24 bg-white">
+    <section id="langues" className="pt-16 pb-16 sm:pb-24 bg-gray-50">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-10">
           Langues
@@ -69,14 +76,12 @@ export default async function Langues() {
                         </span>
                       </div>
 
-                      <div className="flex gap-1.5">
+                      <div className="flex gap-1.5 w-full">
                         {[1, 2, 3, 4, 5].map((i) => (
                           <div
                             key={i}
-                            className={`h-1.5 flex-1 rounded-full transition-colors ${
-                              i <= score
-                                ? "bg-indigo-600"
-                                : "bg-gray-150 bg-gray-200"
+                            className={`h-1.5 min-h-[6px] flex-1 rounded-full transition-colors ${
+                              i <= score ? "bg-indigo-600" : "bg-gray-200"
                             }`}
                           />
                         ))}

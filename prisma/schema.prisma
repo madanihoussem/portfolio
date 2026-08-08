@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model centres_interet {
+  id         Int      @id @default(autoincrement())
+  libelle    String
+  created_at DateTime @default(now())
+}
+
+model competences {
+  id                      Int                       @id @default(autoincrement())
+  libelle                 String
+  type_id                 Int
+  created_at              DateTime                  @default(now())
+  updated_at              DateTime
+  types_competences       types_competences         @relation(fields: [type_id], references: [id])
+  experiences_competences experiences_competences[]
+  projets_competences     projets_competences[]
+
+  @@index([type_id], map: "competences_type_id_fkey")
+}
+
+model contact {
+  id             Int      @id @default(autoincrement())
+  nom            String
+  prenom         String
+  date_naissance DateTime
+  telephone      String
+  email          String   @unique
+  permis         String?
+  photo          String?
+  poste          String
+  created_at     DateTime @default(now())
+  updated_at     DateTime
+}
+
+model experiences {
+  id                      Int                       @id @default(autoincrement())
+  entreprise              String
+  poste                   String
+  ville                   String
+  type                    String
+  date_debut              DateTime
+  date_fin                DateTime?
+  description             String                    @db.Text
+  created_at              DateTime                  @default(now())
+  updated_at              DateTime
+  experiences_competences experiences_competences[]
+}
+
+model experiences_competences {
+  experience_id Int
+  competence_id Int
+  competences   competences @relation(fields: [competence_id], references: [id], onDelete: Cascade)
+  experiences   experiences @relation(fields: [experience_id], references: [id], onDelete: Cascade)
+
+  @@id([experience_id, competence_id])
+  @@index([competence_id], map: "experiences_competences_competence_id_fkey")
+}
+
+model formations {
+  id          Int       @id @default(autoincrement())
+  diplome     String
+  niveau      String
+  ecole       String
+  ville       String
+  date_debut  DateTime
+  date_fin    DateTime?
+  description String    @db.Text
+  type        String
+  created_at  DateTime  @default(now())
+  updated_at  DateTime
+}
+
+model langues {
+  id         Int      @id @default(autoincrement())
+  libelle    String
+  niveau     String
+  type       String
+  created_at DateTime @default(now())
+  updated_at DateTime
+}
+
+model projets {
+  id                  Int                   @id @default(autoincrement())
+  libelle             String
+  description         String                @db.Text
+  created_at          DateTime              @default(now())
+  updated_at          DateTime
+  projets_competences projets_competences[]
+}
+
+model projets_competences {
+  projet_id     Int
+  competence_id Int
+  competences   competences @relation(fields: [competence_id], references: [id], onDelete: Cascade)
+  projets       projets     @relation(fields: [projet_id], references: [id], onDelete: Cascade)
+
+  @@id([projet_id, competence_id])
+  @@index([competence_id], map: "projets_competences_competence_id_fkey")
+}
+
+model types_competences {
+  id          Int           @id @default(autoincrement())
+  libelle     String        @unique
+  competences competences[]
+}
