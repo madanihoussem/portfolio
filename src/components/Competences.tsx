@@ -1,3 +1,4 @@
+export const revalidate = 0;
 import { prisma } from "@/lib/prisma";
 
 async function getTypesCompetences() {
