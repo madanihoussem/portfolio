@@ -1,9 +1,15 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const API_TOKEN = process.env.API_SECRET_TOKEN;
 
 export const apiClient = {
   async getExperiences() {
     const res = await fetch(`${API_BASE}/api/v1/experiences`, {
-      cache: 'no-store',
+        method: "GET",
+        headers: {
+            "Authorization": `Bearer ${API_TOKEN}`,
+            "Content-Type": "application/json",
+        },
+        cache: 'no-store',
     });
     if (!res.ok) throw new Error('Failed to fetch experiences');
     return res.json();
