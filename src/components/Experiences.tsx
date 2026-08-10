@@ -1,19 +1,42 @@
 import { apiClient } from "@/lib/api-client";
 
-function formatDate(date: Date | null) {
-  // if (!date) return "Aujourd'hui";
-  // return new Intl.DateTimeFormat("fr-FR", {
-  //   month: "long",
-  //   year: "numeric",
-  // }).format(date);
+interface Competence {
+  id: number;
+  libelle: string;
+  type_id: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+interface ExperienceCompetence {
+  experience_id: number;
+  competence_id: number;
+  competences: Competence;
+}
+
+interface Experience {
+  id: number;
+  entreprise: string;
+  poste: string;
+  ville: string;
+  type: string;
+  date_debut: Date | string;
+  date_fin: Date | string | null;
+  description: string;
+  created_at: Date | string;
+  updated_at: Date | string;
+  experiences_competences: ExperienceCompetence[];
+}
+
+function formatDate(date: Date | string | null) {
   if (!date) return "Aujourd'hui";
-  
+
   // Convertir en Date si c'est une string
   const dateObj = typeof date === 'string' ? new Date(date) : date;
-  
+
   // Vérifier que c'est une date valide
   if (isNaN(dateObj.getTime())) return "Date invalide";
-  
+
   return new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
@@ -31,7 +54,7 @@ export default async function Experiences() {
         </h2>
 
         <div className="space-y-8">
-          {experiences.map((exp) => (
+          {experiences.map((exp: Experience) => (
             <div
               key={exp.id}
               className="relative pl-8 border-l-2 border-indigo-200"
