@@ -1,31 +1,27 @@
-export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
-
-import { prisma } from "@/lib/prisma";
-
-async function getExperiences() {
-  return prisma.experiences.findMany({
-    orderBy: { date_debut: "desc" },
-    include: {
-      experiences_competences: {
-        include: {
-          competences: true,
-        },
-      },
-    },
-  });
-}
+import { apiClient } from "@/lib/api-client";
 
 function formatDate(date: Date | null) {
+  // if (!date) return "Aujourd'hui";
+  // return new Intl.DateTimeFormat("fr-FR", {
+  //   month: "long",
+  //   year: "numeric",
+  // }).format(date);
   if (!date) return "Aujourd'hui";
+  
+  // Convertir en Date si c'est une string
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  
+  // Vérifier que c'est une date valide
+  if (isNaN(dateObj.getTime())) return "Date invalide";
+  
   return new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
-  }).format(date);
+  }).format(dateObj);
 }
 
 export default async function Experiences() {
-  const experiences = await getExperiences();
+  const experiences = await apiClient.getExperiences();
 
   return (
     <section id="experiences" className="pt-16 pb-16 sm:pb-24 bg-gray-50">
