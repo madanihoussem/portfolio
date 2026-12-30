@@ -1,137 +1,215 @@
 import "dotenv/config";
 import { PrismaClient } from './generated/prisma/client'
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { env } from "prisma/config";
 
 const adapter = new PrismaMariaDb({
-  host: env('DB_HOST'),
-  port: parseInt(env('DB_PORT')),
-  database: env('DB_NAME'),
-  user: env('DB_USER'),
-  password: env('DB_PASSWORD'),
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
   connectionLimit: 5,
 });
 const prisma = new PrismaClient({ adapter });
 const now = new Date()
 
-/** Dates are normalized to the first day of the month because the CV only gives month/year. */
+/** Le CV ne donne que le mois ou l'année : les dates sont ramenées au premier jour du mois. */
 const date = (value: string) => new Date(`${value}-01T00:00:00.000Z`)
 
-async function getOrCreateType(libelle: string) {
-  return prisma.types_competences.upsert({
-    where: { libelle },
-    update: {},
-    create: { libelle },
-  })
+const contact = {
+  nom: 'MADANI',
+  prenom: 'Houssem',
+  telephone: '+33 6 98 07 42 17',
+  permis: 'B',
+  poste: 'Développeur Full Stack PHP / Python',
 }
 
-async function getOrCreateCompetence(libelle: string, typeId: number) {
-  const existing = await prisma.competences.findFirst({
-    where: { libelle, type_id: typeId },
-  })
-  return existing ?? prisma.competences.create({
-    data: { libelle, type_id: typeId, updated_at: now },
-  })
+const competences: Record<string, string[]> = {
+  'Back-end': ['PHP', 'Symfony', 'Laravel', 'Yii', 'Python', 'Django', 'API Platform', 'API REST'],
+  'Front-end': ['JavaScript', 'TypeScript', 'Vue.js', 'React', 'Angular', 'jQuery', 'Twig', 'Tailwind', 'HTML/CSS'],
+  'Données': ['MariaDB / MySQL', 'Conception et optimisation de schémas'],
+  'DevOps': ['Linux (Debian, Ubuntu)', 'Docker', 'Ansible', 'Jenkins', 'Git', 'GitLab', 'Shell'],
+  'IA': ['Claude Code', 'ChatGPT', 'LLM local'],
+  'Méthodes': ['Agile / Scrum', 'PHPUnit', 'Figma', 'Redmine'],
 }
 
+/** Dans une description, chaque ligne qui commence par « - » est affichée comme une puce. */
+const experiences = [
+  {
+    entreprise: 'SPE7', poste: 'Ingénieur Logiciel', ville: 'Villebon-sur-Yvette', type: 'CDI',
+    debut: '2024-04', fin: null,
+    description: [
+      'Éditeur de logiciels pour l’assurance emprunteur',
+      '- Migration des serveurs recette et production d’un client majeur (10 à 15 environnements chacun) : PHP 5 vers Ubuntu / PHP 7.4',
+      '- Intégration de l’API ORIAS : vérification automatique des courtiers et intermédiaires en assurance',
+      '- Évolution du module Avenants (modifications administratives des contrats signés)',
+      '- Mise en place de Redmine, refonte des schémas MariaDB, déploiement Ansible (Yii 1.1, Vue.js, Django)',
+      '- Rédaction de la documentation technique et tests de non-régression avant mise en production',
+    ],
+    links: ['PHP', 'Yii', 'Python', 'Django', 'API REST', 'JavaScript', 'Vue.js', 'jQuery', 'HTML/CSS', 'MariaDB / MySQL', 'Linux (Debian, Ubuntu)', 'Ansible', 'Git', 'GitLab', 'Shell', 'Redmine'],
+  },
+  {
+    entreprise: 'Milango.io', poste: 'Développeur Full Stack', ville: 'Paris', type: 'Alternance',
+    debut: '2023-01', fin: '2023-11',
+    description: [
+      'Agence e-commerce',
+      '- Migration d’une marketplace de Symfony 3 vers Laravel 10, jusqu’à la mise en production',
+      '- Déploiement d’une dizaine de sites e-commerce pour des producteurs agricoles locaux (VPS)',
+      '- Développement front-end React.js, maintenance, automatisation Shell sous Debian',
+    ],
+    links: ['PHP', 'Symfony', 'Laravel', 'API REST', 'JavaScript', 'React', 'Vue.js', 'jQuery', 'Tailwind', 'HTML/CSS', 'Linux (Debian, Ubuntu)', 'Git', 'Shell'],
+  },
+  {
+    entreprise: 'Adiate Evolution', poste: 'Développeur Full Stack', ville: 'Montrouge', type: 'Alternance',
+    debut: '2021-06', fin: '2023-01',
+    description: [
+      'Transport de personnes à mobilité réduite',
+      '- Lancement d’Ease&Car, location B2B de la flotte en période creuse : site et back-office complet (parc, clients, devis, contrats, facturation)',
+      '- Cahiers des charges, maquettes, Symfony 5, Twig, jQuery, tests PHPUnit, optimisation des performances',
+    ],
+    links: ['PHP', 'Symfony', 'JavaScript', 'jQuery', 'Twig', 'HTML/CSS', 'Git', 'PHPUnit'],
+  },
+  {
+    entreprise: 'Intercom Technologie', poste: 'Technicien Réseau', ville: 'Rosny-sous-Bois', type: 'Alternance',
+    debut: '2020-02', fin: '2020-08',
+    description: ['Étude de marché fibre optique'],
+    links: [],
+  },
+  {
+    entreprise: 'CloudControl', poste: 'Développeur Mobile', ville: 'Issy-les-Moulineaux', type: 'Stage',
+    debut: '2019-06', fin: '2019-07',
+    description: ['Application hybride Apache Cordova'],
+    links: ['JavaScript', 'jQuery', 'HTML/CSS'],
+  },
+  {
+    entreprise: 'ABC Sécurité SAS', poste: 'Technicien d’installation', ville: 'Auxerre', type: 'Stage',
+    debut: '2018-10', fin: '2018-10',
+    description: ['Stage de découverte d’entreprise et d’initiation au monde professionnel.'],
+    links: [],
+  },
+]
+
+const formations = [
+  { diplome: 'Master Expert Digital', niveau: 'Bac + 5', ecole: 'Digital School of Paris', ville: 'Vincennes', debut: '2021-10', fin: '2023-10', description: '', type: 'Diplôme' },
+  { diplome: 'Licence Pro Concepteur Développeur d’Applications', niveau: 'Bac + 3', ecole: 'Elitech', ville: 'Paris', debut: '2020-10', fin: '2021-10', description: '', type: 'Diplôme' },
+  { diplome: 'BTS SIO, option SLAM', niveau: 'Bac + 2', ecole: 'ESIC / Elitech', ville: 'Montrouge', debut: '2018-09', fin: '2020-06', description: '', type: 'Diplôme' },
+  { diplome: 'Licence Informatique Industrielle', niveau: 'Bac + 1', ecole: 'ESSTHS', ville: 'Sousse, Tunisie', debut: '2017-09', fin: '2018-06', description: '', type: 'Diplôme' },
+  { diplome: 'Baccalauréat Mathématiques (éq. Bac S)', niveau: 'Baccalauréat', ecole: 'Lycée Djerba', ville: 'Tunisie', debut: '2017-06', fin: '2017-06', description: '', type: 'Diplôme' },
+  { diplome: 'Formation RGPD', niveau: '', ecole: 'La CNIL', ville: '', debut: '2025-04', fin: '2025-04', description: 'Atelier RGPD : 4 modules validés sur 5.', type: 'Certification' },
+  { diplome: 'Django (2 cours), Python (4 cours)', niveau: '', ecole: 'University of Michigan', ville: '', debut: '2020-09', fin: '2024-05', description: '', type: 'Certification' },
+  { diplome: '16 certifications Symfony 5 et API Platform', niveau: '', ecole: 'SymfonyCasts', ville: '', debut: '2022-01', fin: '2023-12', description: '', type: 'Certification' },
+  { diplome: 'JavaScript, Java, Azure DevOps', niveau: '', ecole: 'Duke University, OpenClassrooms et autres', ville: '', debut: '2020-01', fin: '2021-12', description: '', type: 'Certification' },
+  { diplome: 'Scalable Data Science', niveau: '', ecole: 'IBM', ville: '', debut: '2020-11', fin: '2020-11', description: '', type: 'Certification' },
+  { diplome: 'Ansible : automatiser la gestion des serveurs', niveau: '', ecole: 'Formation continue, SPE7', ville: '', debut: '2026-02', fin: '2026-02', description: '', type: 'Certification' },
+]
+
+const langues = [
+  ['Français', 'Bilingue'],
+  ['Arabe', 'Langue maternelle'],
+  ['Anglais', 'Courant'],
+  ['Allemand', 'Notions (A2)'],
+]
+
+const centresInteret = ['Vie associative', 'Musique', 'Voyages', 'Excursions touristiques']
+
+const projets = [
+  {
+    libelle: 'Outil de gestion interne · Association ADAB',
+    description: 'Conception et mise en place de l’application de gestion de l’association : bénévoles, candidatures et suivi de situation des étudiants, dons, versement des bourses, présences et délivrance des attestations de bourse.',
+    links: [],
+  },
+  {
+    libelle: 'FuriousDuck & Thé Tip Top · Projet de fin d’études Master',
+    description: 'Workflow DevOps complet pour développer et livrer une application web, avec SonarQube et Grafana.',
+    links: ['Docker', 'Jenkins', 'React', 'TypeScript', 'Symfony'],
+  },
+  {
+    libelle: 'Site vitrine d’entreprise · Projet personnel',
+    description: 'Site en production, développé en Angular avec un LLM local intégré à VS Code.',
+    links: ['Angular', 'LLM local'],
+  },
+]
+
+/**
+ * Remplace tout le contenu du CV en base par les données ci-dessus.
+ * Tout se fait dans une transaction : en cas d'erreur, l'ancien contenu est conservé.
+ */
 async function main() {
-  // The CV does not state a date of birth; the schema requires one.
-  // Replace this clearly marked placeholder when the real date is available.
-  const placeholderDateNaissance = new Date('1998-01-01T00:00:00.000Z')
+  await prisma.$transaction(async (tx) => {
+    // La date de naissance et la photo déjà en base ne sont pas modifiées.
+    await tx.contact.upsert({
+      where: { email: 'madanihoussem98@gmail.com' },
+      update: { ...contact, updated_at: now },
+      create: {
+        ...contact,
+        email: 'madanihoussem98@gmail.com',
+        // Le CV n'indique pas la date de naissance, mais le schéma l'exige : valeur provisoire.
+        date_naissance: new Date('1998-01-01T00:00:00.000Z'),
+        updated_at: now,
+      },
+    })
 
-  const contact = await prisma.contact.upsert({
-    where: { email: 'madanihoussem98@gmail.com' },
-    update: {
-      nom: 'MADANI',
-      prenom: 'Houssem',
-      date_naissance: placeholderDateNaissance,
-      telephone: '+33 6 98 07 42 17',
-      permis: null,
-      poste: 'Ingénieur Logiciel',
-      updated_at: now,
-    },
-    create: {
-      nom: 'MADANI',
-      prenom: 'Houssem',
-      date_naissance: placeholderDateNaissance,
-      telephone: '+33 6 98 07 42 17',
-      email: 'madanihoussem98@gmail.com',
-      permis: null,
-      photo: null,
-      poste: 'Ingénieur Logiciel',
-      updated_at: now,
-    },
-  })
-  void contact
+    // Les tables de liaison sont vidées par la suppression en cascade.
+    await tx.experiences.deleteMany()
+    await tx.projets.deleteMany()
+    await tx.competences.deleteMany()
+    await tx.types_competences.deleteMany()
+    await tx.formations.deleteMany()
+    await tx.langues.deleteMany()
+    await tx.centres_interet.deleteMany()
 
-  const typeNames = ['Langages', 'Frameworks et bibliothèques', 'Web et API', 'Outils et DevOps', 'Méthodes et qualités']
-  const types: Record<string, number> = {}
-  for (const name of typeNames) types[name] = (await getOrCreateType(name)).id
+    const ids = new Map<string, number>()
+    for (const [type, libelles] of Object.entries(competences)) {
+      const { id: type_id } = await tx.types_competences.create({ data: { libelle: type } })
+      for (const libelle of libelles) {
+        ids.set(libelle, (await tx.competences.create({ data: { libelle, type_id, updated_at: now } })).id)
+      }
+    }
+    const lier = (libelles: string[]) => ({
+      create: libelles.map((libelle) => {
+        const competence_id = ids.get(libelle)
+        if (!competence_id) throw new Error(`Compétence absente de la liste : ${libelle}`)
+        return { competence_id }
+      }),
+    })
 
-  const skillGroups: Record<string, string[]> = {
-    'Langages': ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'PHP5', 'PHP7', 'PHP8', 'Python 3', 'Bash', 'JSON'],
-    'Frameworks et bibliothèques': ['Bootstrap 4/5', 'Tailwind', 'jQuery', 'Yii 1', 'VueJs', 'React', 'Laravel 10', 'Symfony 5', 'Symfony 6', 'Django', 'Twig templating', 'Blade templating', 'Apache Cordova', 'WordPress'],
-    'Web et API': ['API RESTful', 'API SOAP', 'API Platform 3', 'Odoo CRM'],
-    'Outils et DevOps': ['Git', 'GitLab', 'GitHub', 'BitBucket', 'Docker', 'Jenkins', 'Nginx', 'Node-Exporter', 'Gitea', 'Grafana', 'Grafana-Loki', 'Prometheus', 'MariaDB', 'phpMyAdmin', 'SonarQube', 'Linux', 'macOS', 'Windows'],
-    'Méthodes et qualités': ['Conception UML', 'Modélisation', 'Agile', 'Spécifications techniques', 'Autonome', 'Autodidacte', "Esprit d'équipe", 'Communication', 'Collaboration'],
-  }
-  const skills = new Map<string, number>()
-  for (const [group, labels] of Object.entries(skillGroups)) {
-    for (const label of labels) skills.set(label, (await getOrCreateCompetence(label, types[group])).id)
-  }
-  // Exact CV spellings that are useful as aliases in experience/project links.
-  const skill = (label: string) => {
-    const id = skills.get(label)
-    if (!id) throw new Error(`Missing seeded competence: ${label}`)
-    return id
-  }
+    for (const { debut, fin, description, links, ...champs } of experiences) {
+      await tx.experiences.create({
+        data: {
+          ...champs,
+          date_debut: date(debut),
+          date_fin: fin ? date(fin) : null,
+          description: description.join('\n'),
+          updated_at: now,
+          experiences_competences: lier(links),
+        },
+      })
+    }
 
-  const experienceData = [
-    { entreprise: 'SPE7', poste: 'Ingénieur Logiciel', ville: 'Paris', type: 'CDI', date_debut: date('2024-04'), date_fin: null, description: 'AMOA et API pour l’assurance. Une équipe de 4 personnes. Environnement Linux. Stack technique : HTML, CSS, Bootstrap 4/5, JavaScript, jQuery, JSON, PHP5, PHP7, Yii 1, VueJs, API RESTful, API SOAP, Git, GitLab, Bash, Python, Django.', links: ['HTML', 'CSS', 'Bootstrap 4/5', 'JavaScript', 'jQuery', 'JSON', 'PHP5', 'PHP7', 'Yii 1', 'VueJs', 'API RESTful', 'API SOAP', 'Git', 'GitLab', 'Bash', 'Python 3', 'Django', 'Linux'] },
-    { entreprise: 'Milango.io', poste: 'Développeur PHP Symfony Laravel', ville: 'Paris', type: 'Alternance de 11 mois', date_debut: date('2023-01'), date_fin: date('2023-11'), description: 'Développement des sites e-commerces et des marketplaces. Une équipe de 3 personnes. Environnement macOS. Stack technique : HTML, CSS, Bootstrap 4/5, Tailwind, JavaScript, jQuery, JSON, PHP8, Laravel 10, VueJs, React, Blade templating, API RESTful, Git, BitBucket, Bash.', links: ['HTML', 'CSS', 'Bootstrap 4/5', 'Tailwind', 'JavaScript', 'jQuery', 'JSON', 'PHP8', 'Laravel 10', 'VueJs', 'React', 'Blade templating', 'API RESTful', 'Git', 'BitBucket', 'Bash', 'macOS'] },
-    { entreprise: 'Adiate Evolution', poste: 'Développeur PHP Symfony 5', ville: 'Montrouge', type: 'Alternance de 20 mois', date_debut: date('2021-06'), date_fin: date('2023-01'), description: 'Développement des outils de gestion. Une équipe de 3 personnes. Environnement Windows. Stack technique : HTML, CSS, Bootstrap 5, JavaScript, jQuery, JSON, PHP7, Symfony 5, Twig templating, Git, GitHub.', links: ['HTML', 'CSS', 'Bootstrap 4/5', 'JavaScript', 'jQuery', 'JSON', 'PHP7', 'Symfony 5', 'Twig templating', 'Git', 'GitHub', 'Windows'] },
-    { entreprise: 'Intercom Technologie', poste: 'Développeur web', ville: 'Rosny Sous Bois', type: 'Alternance de 7 mois', date_debut: date('2020-02'), date_fin: date('2020-08'), description: 'Formation en Python 3 et en Big Data – Data Engineering.', links: ['Python 3'] },
-    { entreprise: 'CLOUDCONTROL', poste: 'Développeur Mobile', ville: 'Issy les Moulineaux', type: 'Stage de 2 mois', date_debut: date('2019-06'), date_fin: date('2019-07'), description: 'Développement d’une application mobile. Une équipe de 3 personnes. Environnement Windows. Stack technique : HTML, CSS, JavaScript, jQuery, JSON, Apache Cordova, Odoo CRM.', links: ['HTML', 'CSS', 'JavaScript', 'jQuery', 'JSON', 'Apache Cordova', 'Odoo CRM', 'Windows'] },
-    { entreprise: 'ABC Securite SAS', poste: "Technicien d’installation", ville: 'Auxerre', type: 'Stage de 1 mois', date_debut: date('2018-10'), date_fin: date('2018-10'), description: 'Stage de découverte d’entreprise et d’initiation du monde professionnel.', links: [] },
-  ]
-  for (const item of experienceData) {
-    const { links, ...experienceFields } = item
-    const experience = await prisma.experiences.create({ data: { ...experienceFields, updated_at: now } })
-    for (const label of links) await prisma.experiences_competences.create({ data: { experience_id: experience.id, competence_id: skill(label) } })
-  }
+    for (const { debut, fin, ...champs } of formations) {
+      await tx.formations.create({
+        data: { ...champs, date_debut: date(debut), date_fin: date(fin), updated_at: now },
+      })
+    }
 
-  // The CV says Django is ongoing but gives no start date; schema requires one, so use a clearly marked current-year placeholder.
-  const formations = [
-    ['Mastère Expert Digital Web Spé DevOps', 'Bac + 5', 'Digital School of Paris', 'Vincennes', '2023-10', '2023-10', 'Mastère Expert Digital Web, spécialité DevOps.', 'Diplôme'],
-    ['Licence Concepteur Développeur d’Application', 'Bac + 3', 'Elitech University', 'Paris', '2021-10', '2021-10', 'Licence Concepteur Développeur d’Application.', 'Diplôme'],
-    ['BTS SIO option SLAM', 'Bac + 2', 'ESIC - Institut Pointcom', 'Montrouge', '2020-06', '2020-06', 'Brevet Technicien Supérieur Services Informatique aux Organisations, option Solutions logicielles et applications métiers.', 'Diplôme'],
-    ['Licence Informatique Industrielle', 'Bac + 1', 'ESSTHS', 'Sousse, Tunisie', '2017-09', '2018-06', 'Année universitaire 2017-2018.', 'Diplôme'],
-    ['Baccalauréat Scientifique spécialité Mathématiques', 'Baccalauréat', 'Lycée Djerba', 'Tunisie', '2017-06', '2017-06', 'Baccalauréat scientifique, spécialité mathématiques.', 'Diplôme'],
-    ['Formation RGPD', 'Certification', 'La CNIL', 'France', '2025-04', '2025-04', 'Atelier RGPD : 4 modules validés sur 5.', 'Certification'],
-    ['Spécialisation Django web development', 'Formation', 'University of Michigan', 'En ligne', '2026-01', null, 'Formation en cours ; date de début non indiquée dans le CV (date technique provisoire : 2026-01).', 'Formation'],
-    ['Spécialisation Symfony 5 web development', 'Formation', 'SymfonyCasts', 'En ligne', '2020-12', '2020-12', 'Formation.', 'Formation'],
-    ['Programming Foundations with JavaScript, HTML and CSS', 'Formation', 'Duke University - Coursera', 'En ligne', '2020-12', '2020-12', 'Formation.', 'Formation'],
-    ['Fundamentals of Scalable Data Science', 'Formation', 'IBM', 'En ligne', '2020-11', '2020-11', 'Formation.', 'Formation'],
-    ['Spécialisation Programmation Python 3', 'Formation', 'University of Michigan - Coursera', 'En ligne', '2020-09', '2020-09', 'Formation.', 'Formation'],
-  ] as const
-  for (const [diplome, niveau, ecole, ville, debut, fin, description, type] of formations) {
-    await prisma.formations.create({ data: { diplome, niveau, ecole, ville, date_debut: date(debut), date_fin: fin ? date(fin) : null, description, type, updated_at: now } })
-  }
+    for (const [libelle, niveau] of langues) {
+      await tx.langues.create({ data: { libelle, niveau, type: 'Langue', updated_at: now } })
+    }
 
-  for (const [libelle, niveau] of [['Français', 'Non précisé'], ['Anglais', 'Non précisé'], ['Arabe', 'Non précisé'], ['Allemand', 'Non précisé']]) {
-    await prisma.langues.create({ data: { libelle, niveau, type: 'Langue', updated_at: now } })
-  }
-  for (const libelle of ['Musique', 'Voyage', 'Excursion Touristique']) await prisma.centres_interet.create({ data: { libelle } })
+    for (const libelle of centresInteret) await tx.centres_interet.create({ data: { libelle } })
 
-  const projects = [
-    { libelle: 'Projet de fin d’étude Master - FuriousDuck & Thé Tip Top', description: 'Mise en place d’un workflow de production DevOps. Équipe de 4 personnes, environnement Linux. Thé Tip Top : HTML, CSS, Tailwind, JavaScript, TypeScript, React, PHP8, Symfony 6, API Platform 3, API RESTful, MariaDB, Git. Workflow FuriousDuck : Docker, Jenkins, Nginx, Node-Exporter, Gitea, Grafana, Grafana-Loki, Prometheus, MariaDB, phpMyAdmin, SonarQube.', links: ['HTML', 'CSS', 'Tailwind', 'JavaScript', 'TypeScript', 'React', 'PHP8', 'Symfony 6', 'API Platform 3', 'API RESTful', 'MariaDB', 'Git', 'Docker', 'Jenkins', 'Nginx', 'Node-Exporter', 'Gitea', 'Grafana', 'Grafana-Loki', 'Prometheus', 'phpMyAdmin', 'SonarQube'] },
-    { libelle: 'Projet de fin d’étude Licence professionnel - Ease & Car', description: 'Développement des outils de gestion. Équipe de 3 personnes, environnement Windows. Stack technique : HTML, CSS, Bootstrap 5, JavaScript, jQuery, JSON, PHP7, Symfony 5, Twig templating, Git, GitHub.', links: ['HTML', 'CSS', 'Bootstrap 4/5', 'JavaScript', 'jQuery', 'JSON', 'PHP7', 'Symfony 5', 'Twig templating', 'Git', 'GitHub', 'Windows'] },
-    { libelle: 'Projet personnel : Portail de devis - WordPress', description: 'Développement des outils de gestion de devis. Stack technique : HTML, CSS, WordPress.', links: ['HTML', 'CSS', 'WordPress'] },
-  ]
-  for (const item of projects) {
-    const project = await prisma.projets.create({ data: { libelle: item.libelle, description: item.description, updated_at: now } })
-    for (const label of item.links) await prisma.projets_competences.create({ data: { projet_id: project.id, competence_id: skill(label) } })
-  }
+    // Le site trie les projets du plus récent au plus ancien : on décale les dates pour garder l'ordre du CV.
+    for (const [index, { links, ...champs }] of projets.entries()) {
+      await tx.projets.create({
+        data: {
+          ...champs,
+          created_at: new Date(now.getTime() - index * 1000),
+          updated_at: now,
+          projets_competences: lier(links),
+        },
+      })
+    }
+  }, { timeout: 30_000 })
 }
 
 main()

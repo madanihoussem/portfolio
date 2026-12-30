@@ -1,26 +1,16 @@
 export const revalidate = 0;
 import { prisma } from "@/lib/prisma";
+import { site } from "@/lib/site";
+import CvDownload from "@/components/CvDownload";
 
 async function getContact() {
   return prisma.contact.findFirst();
-}
-
-function calculateAge(birthDate: Date) {
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
 }
 
 export default async function ContactCard() {
   const contact = await getContact();
 
   if (!contact) return null;
-
-  const age = calculateAge(contact.date_naissance);
 
   return (
     <section id="contact" className="pt-10 pb-16 sm:pt-10 sm:pb-16 bg-white">
@@ -63,23 +53,7 @@ export default async function ContactCard() {
             <p className="text-gray-500 text-lg mt-1">{contact.poste}</p>
           </div>*/}
 
-          {/* CTA */}
-          {/* <a
-            href={`mailto:${contact.email}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-full hover:bg-indigo-700 transition-colors shrink-0"
-          >
-            Me contacter
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="h-4 w-4"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </a> */}
+          <CvDownload />
         </div>
 
         {/* Ligne d'infos compacte */}
@@ -109,7 +83,7 @@ export default async function ContactCard() {
           />
 
           <InfoItem
-            value={`Toute la France`}
+            value="Juvisy-sur-Orge (91), mobile sur toute la France"
             icon={
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
                 <path
@@ -127,6 +101,18 @@ export default async function ContactCard() {
                   stroke="currentColor"
                 />
               </svg>
+            }
+          />
+
+          <InfoItem
+            value="in/madani-houssem"
+            href={site.linkedin}
+            icon={
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-4 0v7h-4v-7a6 6 0 016-6zM2 9h4v12H2zM6 4a2 2 0 11-4 0 2 2 0 014 0z"
+              />
             }
           />
 

@@ -3,13 +3,14 @@ import { prisma } from "@/lib/prisma";
 
 async function getLangues() {
   return prisma.langues.findMany({
-    orderBy: { libelle: "asc" },
+    orderBy: { id: "asc" },
   });
 }
 
 // Mappe le niveau texte vers un score visuel (0 à 5)
 function niveauToScore(niveau: string): number {
   const map: Record<string, number> = {
+    "langue maternelle": 5,
     "natif": 5,
     "native": 5,
     "courant": 5,
@@ -22,6 +23,7 @@ function niveauToScore(niveau: string): number {
     "b1": 3,
     "a2": 2,
     "débutant": 2,
+    "notions (a2)": 2,
     "notions": 1,
     "a1": 1,
   };

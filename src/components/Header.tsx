@@ -1,7 +1,6 @@
 "use client";
 export const revalidate = 0;
 import { useState } from "react";
-import Link from "next/link";
 
 const NAV_LINKS = [
   { href: "#experiences", label: "Expériences" },

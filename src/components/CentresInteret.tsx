@@ -1,7 +1,6 @@
 export const revalidate = 0;
 import { prisma } from "@/lib/prisma";
 import {
-  Music,
   Camera,
   Book,
   Plane,
@@ -36,11 +35,11 @@ const iconMap: { keywords: string[]; icon: LucideIcon }[] = [
   { keywords: ["cinema", "film", "series", "serie"], icon: Film },
   { keywords: ["cuisine", "gastronomie", "patisserie"], icon: ChefHat },
   { keywords: ["velo", "cyclisme"], icon: Bike },
-  { keywords: ["randonnee", "montagne", "escalade"], icon: Mountain },
+  { keywords: ["randonnee", "excursion", "montagne", "escalade"], icon: Mountain },
   { keywords: ["competition", "tournoi", "esport"], icon: Trophy },
   { keywords: ["code", "programmation", "informatique", "tech"], icon: Code },
   { keywords: ["tv", "television"], icon: Tv },
-  { keywords: ["benevolat", "association", "solidarite"], icon: Heart },
+  { keywords: ["benevolat", "association", "associative", "solidarite"], icon: Heart },
   { keywords: ["ecriture", "blog", "redaction"], icon: PenTool },
   { keywords: ["voiture", "automobile", "mecanique"], icon: Car },
   { keywords: ["puzzle", "enigme", "echecs", "jeux de societe"], icon: Puzzle },
@@ -66,7 +65,7 @@ function getIconForLibelle(libelle: string): LucideIcon | null {
 
 async function getCentresInteret() {
   return prisma.centres_interet.findMany({
-    orderBy: { libelle: "asc" },
+    orderBy: { id: "asc" },
   });
 }
 
@@ -79,7 +78,7 @@ export default async function CentresInteret() {
     <section id="centres-interet" className="bg-white py-16">
       <div className="max-w-5xl mx-auto px-6">
         <h2 className="text-3xl font-bold text-gray-900 mb-10 text-center">
-          Centres d'intérêt
+          Centres d’intérêt
         </h2>
 
         <div className="flex flex-wrap justify-center gap-3">

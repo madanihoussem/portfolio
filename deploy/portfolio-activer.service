@@ -1,0 +1,7 @@
+[Unit]
+Description=Installation d'une nouvelle version du portfolio
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/portfolio activer

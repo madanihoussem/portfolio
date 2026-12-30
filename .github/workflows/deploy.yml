@@ -1,0 +1,105 @@
+name: Vérification et déploiement
+
+# Pull request : vérifie le code. Push sur main : vérifie, puis met le site en ligne.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      base:
+        image: mariadb:12.3
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: portfolio_test
+        ports: ["127.0.0.1:3399:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 3s --health-retries 20
+    env:
+      SITE_VERSION: ${{ github.sha }}
+      # Le site lit sa propre API en local, sans passer par Internet.
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3002
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Seuil « critical » : les alertes « high » restantes viennent de la commande prisma, qui n'est pas livrée.
+      - run: npm audit --audit-level=critical
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run livrer
+      # Le site testé ici est exactement celui qui est livré.
+      - run: sh scripts/tester-livraison.sh
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3399
+          DB_USER: root
+          DB_PASSWORD: test
+          DB_NAME: portfolio_test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: livraison
+          path: livraison.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deployer:
+    needs: verifier
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Un seul déploiement à la fois, jamais interrompu au milieu de la copie.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: livraison
+
+      - name: Préparer la connexion SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/deploy_hosts)
+
+      # La destination « / » est limitée à /opt/portfolio/arrivee par la clé (deploy/installer-serveur.sh).
+      # L'arrivée du fichier PRET, en dernier, déclenche l'installation par le serveur.
+      - name: Envoyer la nouvelle version
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          envoyer() {
+            rsync -t -e "ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/deploy_hosts" \
+              "$1" "deploy-portfolio@$HOST:/"
+          }
+          echo "$(sha256sum < livraison.tar.gz | cut -d' ' -f1) $GITHUB_SHA $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > PRET
+          envoyer livraison.tar.gz
+          envoyer PRET
+
+      - name: Vérifier le site en ligne
+        run: |
+          for essai in $(seq 36); do
+            if curl -fsS https://madanihoussem.fr/ | grep -qF "$GITHUB_SHA"; then echo "En ligne : $GITHUB_SHA"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::La nouvelle version n'est pas en ligne. Sur le serveur : sudo journalctl -u portfolio-activer -n 50"
+          exit 1

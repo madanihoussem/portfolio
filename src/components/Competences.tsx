@@ -5,10 +5,10 @@ async function getTypesCompetences() {
   return prisma.types_competences.findMany({
     include: {
       competences: {
-        orderBy: { libelle: "asc" },
+        orderBy: { id: "asc" },
       },
     },
-    orderBy: { libelle: "asc" },
+    orderBy: { id: "asc" },
   });
 }
 

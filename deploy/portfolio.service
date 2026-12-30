@@ -1,0 +1,40 @@
+[Unit]
+Description=Portfolio (Next.js)
+After=network-online.target docker.service
+Wants=network-online.target
+# Réessaie toujours : jamais d'arrêt définitif après plusieurs échecs.
+StartLimitIntervalSec=0
+
+[Service]
+User=portfolio
+Group=portfolio
+WorkingDirectory=/opt/portfolio/actuel
+EnvironmentFile=/etc/portfolio/env
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3002 CV_FICHIER=/etc/portfolio/cv.pdf
+ExecStart=/opt/portfolio/actuel/node server.js
+Restart=always
+RestartSec=2
+# Code renvoyé par Node à un arrêt normal
+SuccessExitStatus=143
+MemoryMax=1G
+UMask=0027
+
+# Le site ne peut rien écrire, et ne voit ni /home ni les autres programmes.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+InaccessiblePaths=-/run/docker.sock
+
+[Install]
+WantedBy=multi-user.target
