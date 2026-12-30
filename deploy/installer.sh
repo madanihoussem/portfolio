@@ -29,7 +29,7 @@ fi
 
 REMOTE=portfolio-installation
 COPYFILE_DISABLE=1 tar --no-xattrs -czf - -C "$PACK" . |
-  ssh "$SERVER" "umask 077; rm -rf $REMOTE; mkdir $REMOTE; tar -xzf - -C $REMOTE"
+  ssh "$SERVER" "umask 077; rm -rf $REMOTE; mkdir $REMOTE; tar -xzmf - -C $REMOTE"
 ssh -t "$SERVER" "sudo sh $REMOTE/installer-serveur.sh; code=\$?; rm -rf $REMOTE; exit \$code"
 
 if [ -n "$NEW_KEY" ]; then

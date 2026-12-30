@@ -22,16 +22,25 @@ install -d -m 700 /var/backups/portfolio
 install -d -m 755 /etc/portfolio
 
 echo "2/4 Réglages"
-if [ ! -s /etc/portfolio/env ]; then
+# Lit un fichier .env comme le fait Next.js (guillemets, commentaires en fin de ligne) et l'écrit pour systemd.
+lire_env() {
+  tr -d '\r' < "$1" | sed -nE \
+    -e "s/^([A-Z_]+)=[[:space:]]*\"([^\"]*)\".*$/\1='\2'/p; t" \
+    -e "s/^([A-Z_]+)=[[:space:]]*'([^']*)'.*$/\1='\2'/p; t" \
+    -e "s/^([A-Z_]+)=[[:space:]]*([^#]*[^#[:space:]])?[[:space:]]*(#.*)?$/\1='\2'/p"
+}
+# Tant qu'aucune version n'est installée, les réglages sont repris de l'ancien site.
+if [ ! -s /etc/portfolio/env ] || [ ! -e /opt/portfolio/actuel ]; then
   # Seulement ce que le site utilise.
-  (umask 077; grep -E '^(DB_HOST|DB_PORT|DB_USER|DB_PASSWORD|DB_NAME|API_SECRET_TOKEN)=' $OLD > /etc/portfolio/env.tmp)
+  (umask 077; lire_env $OLD | grep -E '^(DB_HOST|DB_PORT|DB_USER|DB_PASSWORD|DB_NAME|API_SECRET_TOKEN)=' > /etc/portfolio/env.tmp)
   [ "$(cut -d= -f1 /etc/portfolio/env.tmp | sort -u | wc -l)" = 6 ] || fail "il manque des réglages dans $OLD"
   mv /etc/portfolio/env.tmp /etc/portfolio/env
 fi
 if [ -s smtp.env ]; then
-  (umask 077; grep -vE '^(SMTP_|CV_NOTIFY_TO=)' /etc/portfolio/env > /etc/portfolio/env.tmp || true; cat smtp.env >> /etc/portfolio/env.tmp)
+  (umask 077; grep -vE '^(SMTP_|CV_NOTIFY_TO=)' /etc/portfolio/env > /etc/portfolio/env.tmp || true; lire_env smtp.env >> /etc/portfolio/env.tmp)
   mv /etc/portfolio/env.tmp /etc/portfolio/env
 fi
+! grep -qE "^[A-Z_]+='.*'.*'$" /etc/portfolio/env || fail "un réglage contient une apostrophe, ce n'est pas pris en charge"
 [ ! -s cv.pdf ] || install -m 640 -o root -g portfolio cv.pdf /etc/portfolio/cv.pdf
 
 echo "3/4 Services"
