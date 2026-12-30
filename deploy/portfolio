@@ -1,0 +1,147 @@
+#!/bin/sh
+# Commande d'administration du portfolio, installée dans /usr/local/sbin par installer-serveur.sh.
+set -eu
+umask 022
+
+BASE=/opt/portfolio
+CONF=/etc/portfolio
+BACKUPS=/var/backups/portfolio
+UNIT=/etc/systemd/system/portfolio.service
+
+usage() {
+  cat <<'FIN'
+Utilisation : sudo portfolio <commande>
+
+  etat                  montre ce qui tourne
+  contenu               remplace le CV en base par celui de la version installée
+  sauvegarder           sauvegarde la base tout de suite
+  restaurer <fichier>   remet la base d'une sauvegarde
+  version-precedente    revient à la version d'avant
+FIN
+}
+
+fail() { echo "ÉCHEC : $1" >&2; exit 1; }
+
+# Une seule opération à la fois.
+lock() { exec 9>/run/portfolio.lock; flock -w 300 9 || fail "une autre opération est en cours"; }
+
+# Même lecture du fichier de réglages que le service du site, avec le même compte, sans droits de root.
+as_site() {
+  systemd-run --quiet --wait --pipe --collect -p User=portfolio -p Group=portfolio \
+    -p EnvironmentFile=$CONF/env -p WorkingDirectory="$BASE/actuel" -p NoNewPrivileges=yes "$@"
+}
+
+# Lance un outil MariaDB dans le conteneur « db ». Le mot de passe passe par l'environnement.
+in_db() {
+  systemd-run --quiet --wait --pipe --collect -p EnvironmentFile=$CONF/env /bin/sh -c \
+    'tool=$1; shift; export MYSQL_PWD="$DB_PASSWORD"; exec docker exec -i -e MYSQL_PWD db "$tool" -u "$DB_USER" --default-character-set=utf8mb4 "$@" "$DB_NAME"' - "$@"
+}
+
+backup() {
+  local tmp file
+  tmp=$(mktemp "$BACKUPS/.tmp.XXXXXX")
+  if ! in_db mariadb-dump --single-transaction > "$tmp" || ! tail -1 "$tmp" | grep -q 'Dump completed'; then
+    rm -f "$tmp"; fail "la base n'a pas pu être sauvegardée"
+  fi
+  file=$BACKUPS/$(date +%Y%m%d-%H%M%S)-$1.sql
+  mv "$tmp" "$file"
+  # Garde les 20 dernières.
+  ls -1t "$BACKUPS"/*.sql | tail -n +21 | while read -r old; do rm -f "$old"; done
+  echo "Sauvegarde : $file"
+}
+
+content() { backup avant-contenu; as_site "$BASE/actuel/node" outils/contenu.mjs; echo "Contenu du CV mis à jour."; }
+
+healthy() {
+  local tries=0
+  until [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:3002/ || true)" = 200 ]; do
+    tries=$((tries + 1)); [ $tries -lt 30 ] || { echo "Le site ne répond pas." >&2; return 1; }
+    sleep 1
+  done
+  # C'est bien la nouvelle version qui répond, pas l'ancien service.
+  curl -s -m 10 http://127.0.0.1:3002/ | grep -q "$1"
+}
+
+point_to() { ln -sfn "$1" "$BASE/actuel.tmp"; mv -T "$BASE/actuel.tmp" "$BASE/actuel"; }
+
+use_unit() { cmp -s "$1" "$UNIT" || install -m 644 "$1" "$UNIT"; systemctl daemon-reload; systemctl restart portfolio; }
+
+start_version() { point_to "$1"; use_unit "$CONF/portfolio.service"; healthy 'data-version='; }
+
+activate() {
+  local inbox sum version new previous
+  lock
+  inbox=$BASE/arrivee
+  [ -s "$inbox/PRET" ] || exit 0
+  read -r sum version _ < "$inbox/PRET"
+  case $version in *[!0-9a-f]*|'') fail "numéro de version invalide" ;; esac
+  # Copie avant contrôle : le fichier vérifié est exactement celui qui est installé.
+  rm -rf "$BASE"/versions/.tmp.*
+  work=$(mktemp -d "$BASE/versions/.tmp.XXXXXX"); trap 'rm -rf "$work"' EXIT
+  cp "$inbox/livraison.tar.gz" "$work/l.tar.gz"
+  [ "$(sha256sum < "$work/l.tar.gz" | cut -d' ' -f1)" = "$sum" ] || fail "livraison incomplète"
+  mkdir "$work/v"
+  tar -xzf "$work/l.tar.gz" --no-same-owner -C "$work/v"
+  chmod -R u=rwX,go=rX "$work/v"
+  [ -x "$work/v/node" ] && [ -f "$work/v/server.js" ] || fail "livraison invalide"
+
+  new=$BASE/versions/$(date +%Y%m%d-%H%M%S)-$(printf %.7s "$version")
+  mv "$work/v" "$new"
+  previous=$(readlink "$BASE/actuel" || true)
+  if ! start_version "$new"; then
+    journalctl -u portfolio -n 20 --no-pager >&2 || true
+    if [ -n "$previous" ]; then
+      point_to "$previous"; systemctl restart portfolio
+    else
+      # Première installation : l'ancien site de /var/www/madanihoussem.fr repart tel quel.
+      rm -f "$BASE/actuel"; use_unit "$CONF/ancien.service"
+    fi
+    rm -rf "$new"
+    fail "la nouvelle version ne fonctionne pas : l'ancienne est remise"
+  fi
+  [ -z "$previous" ] || printf '%s\n' "$previous" > "$BASE/precedente"
+  # Demandé pendant l'installation : fait une seule fois.
+  if [ -e "$CONF/contenu-a-remplacer" ]; then content; rm -f "$CONF/contenu-a-remplacer"; fi
+  # Garde les 4 dernières versions.
+  ls -1d "$BASE"/versions/2* | sort -r | tail -n +5 | while read -r old; do
+    [ "$old" = "$previous" ] || rm -rf "$old"
+  done
+  echo "Version $version active."
+}
+
+previous_version() {
+  local old now
+  lock
+  old=$(cat "$BASE/precedente" 2>/dev/null || true); now=$(readlink "$BASE/actuel" || true)
+  [ -n "$old" ] && [ -d "$old" ] || fail "aucune version précédente"
+  start_version "$old" || { start_version "$now" || true; fail "la version précédente ne démarre pas"; }
+  printf '%s\n' "$now" > "$BASE/precedente"
+  echo "Version active : $(basename "$old")"
+}
+
+restore() {
+  local answer
+  [ -s "${1:-}" ] || fail "indiquez un fichier de $BACKUPS"
+  tail -1 "$1" | grep -q 'Dump completed' || fail "ce fichier n'est pas une sauvegarde complète"
+  printf 'Le contenu actuel du CV sera remplacé par %s. Tapez « oui » : ' "$(basename "$1")"; read -r answer
+  [ "$answer" = oui ] || { echo "Rien n'a changé."; exit 0; }
+  lock; backup avant-restauration
+  in_db mariadb < "$1"; echo "Restauration terminée."
+}
+
+status() {
+  echo "Version installée : $(basename "$(readlink "$BASE/actuel" || echo aucune)")"
+  echo "Service : $(systemctl is-active portfolio || true)"
+  echo "Dernière sauvegarde : $(ls -1t "$BACKUPS" | head -1)"
+}
+
+[ "$(id -u)" = 0 ] || { echo "Lancez cette commande avec sudo." >&2; exit 1; }
+case ${1:-} in
+  etat) status ;;
+  contenu) [ -e "$BASE/actuel" ] || fail "aucune version installée"; lock; content ;;
+  sauvegarder) lock; backup manuelle ;;
+  restaurer) restore "${2:-}" ;;
+  version-precedente) previous_version ;;
+  activer) activate ;;
+  *) usage; exit 1 ;;
+esac

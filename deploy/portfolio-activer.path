@@ -1,0 +1,8 @@
+[Unit]
+Description=Arrivée d'une nouvelle version du portfolio
+
+[Path]
+PathChanged=/opt/portfolio/arrivee/PRET
+
+[Install]
+WantedBy=multi-user.target

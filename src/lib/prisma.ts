@@ -1,13 +1,12 @@
 import { PrismaClient } from "../../prisma/generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { env } from "prisma/config";
 
 const adapter = new PrismaMariaDb({
-  host: env('DB_HOST'),
-  port: parseInt(env('DB_PORT')),
-  database: env('DB_NAME'),
-  user: env('DB_USER'),
-  password: env('DB_PASSWORD'),
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
   connectionLimit: 5,
 });
 

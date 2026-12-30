@@ -43,6 +43,28 @@ function formatDate(date: Date | string | null) {
   }).format(dateObj);
 }
 
+/** Les lignes qui commencent par « - » deviennent une liste à puces. */
+function Description({ text }: { text: string }) {
+  const lignes = text.split("\n").filter((ligne) => ligne.trim());
+  const puces = lignes.filter((ligne) => ligne.startsWith("- "));
+  const intro = lignes.filter((ligne) => !ligne.startsWith("- "));
+
+  return (
+    <div className="text-gray-600 text-sm leading-relaxed mb-4">
+      {intro.length > 0 && (
+        <p className="whitespace-pre-line">{intro.join("\n")}</p>
+      )}
+      {puces.length > 0 && (
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          {puces.map((puce) => (
+            <li key={puce}>{puce.slice(2)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default async function Experiences() {
   const experiences = await apiClient.getExperiences();
 
@@ -67,7 +89,9 @@ export default async function Experiences() {
                     {exp.poste}
                   </h3>
                   <span className="text-sm text-gray-500">
-                    {formatDate(exp.date_debut)} — {formatDate(exp.date_fin)}
+                    {formatDate(exp.date_debut)}
+                    {exp.date_fin !== exp.date_debut &&
+                      ` — ${formatDate(exp.date_fin)}`}
                   </span>
                 </div>
 
@@ -80,9 +104,7 @@ export default async function Experiences() {
                   {exp.type}
                 </p>
 
-                <p className="text-gray-600 text-sm leading-relaxed mb-4 whitespace-pre-line">
-                  {exp.description}
-                </p>
+                <Description text={exp.description} />
 
                 {exp.experiences_competences.length > 0 && (
                   <div className="flex flex-wrap gap-2">

@@ -43,3 +43,8 @@ next-env.d.ts
 .agents/
 .claude/
 .windsurf/
+
+# CV en PDF : le dépôt est public, le fichier va directement sur le serveur
+/private/
+
+livraison.tar.gz

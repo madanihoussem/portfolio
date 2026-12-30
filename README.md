@@ -36,13 +36,12 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 
-## Update data
+## Mise en ligne
 
-```bash
-root@localhost:/var/www/madanihoussem.fr# rm -rf .next
-root@localhost:/var/www/madanihoussem.fr# npm run build
-...
-root@localhost:/var/www/madanihoussem.fr# systemctl restart portfolio.service
-```
+Fusionner sur `main` met le site en ligne. Voir [deploy/README.md](deploy/README.md).
 
-Source : https://azzamjiul.medium.com/how-to-clear-cache-and-ensure-a-fresh-build-for-your-next-js-application-4994cb085a18
+## Téléchargement du CV
+
+Le PDF n'est servi que par `POST /cv`, après le formulaire. Il est dans `private/`, hors de git car le dépôt est public.
+
+Chaque téléchargement envoie un e-mail à `CV_NOTIFY_TO`, avec les réglages `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` et `SMTP_PASSWORD`. Sans eux, le téléchargement marche mais aucun e-mail ne part.
