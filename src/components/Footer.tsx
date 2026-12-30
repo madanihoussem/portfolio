@@ -1,9 +1,5 @@
 export const revalidate = 0;
-import { prisma } from "@/lib/prisma";
-
-async function getContact() {
-  return prisma.contact.findFirst();
-}
+import { getContact } from "@/lib/contact";
 
 export default async function Footer() {
   const contact = await getContact();

@@ -109,6 +109,8 @@ export const ContactScalarFieldEnum = {
   permis: 'permis',
   photo: 'photo',
   poste: 'poste',
+  localisation: 'localisation',
+  linkedin: 'linkedin',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
@@ -233,7 +235,9 @@ export const contactOrderByRelevanceFieldEnum = {
   email: 'email',
   permis: 'permis',
   photo: 'photo',
-  poste: 'poste'
+  poste: 'poste',
+  localisation: 'localisation',
+  linkedin: 'linkedin'
 } as const
 
 export type contactOrderByRelevanceFieldEnum = (typeof contactOrderByRelevanceFieldEnum)[keyof typeof contactOrderByRelevanceFieldEnum]

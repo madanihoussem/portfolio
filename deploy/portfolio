@@ -26,9 +26,11 @@ fail() { echo "ÉCHEC : $1" >&2; exit 1; }
 lock() { exec 9>/run/portfolio.lock; flock -w 300 9 || fail "une autre opération est en cours"; }
 
 # Même lecture du fichier de réglages que le service du site, avec le même compte, sans droits de root.
+# as_site <dossier de la version> <commande>
 as_site() {
+  local dir=$1; shift
   systemd-run --quiet --wait --pipe --collect -p User=portfolio -p Group=portfolio \
-    -p EnvironmentFile=$CONF/env -p WorkingDirectory="$BASE/actuel" -p NoNewPrivileges=yes "$@"
+    -p EnvironmentFile=$CONF/env -p WorkingDirectory="$dir" -p NoNewPrivileges=yes "$@"
 }
 
 # Lance un outil MariaDB dans le conteneur « db ». Le mot de passe passe par l'environnement.
@@ -50,7 +52,7 @@ backup() {
   echo "Sauvegarde : $file"
 }
 
-content() { backup avant-contenu; as_site "$BASE/actuel/node" outils/contenu.mjs; echo "Contenu du CV mis à jour."; }
+content() { backup avant-contenu; as_site "$(readlink "$BASE/actuel")" "$(readlink "$BASE/actuel")/node" outils/contenu.mjs; echo "Contenu du CV mis à jour."; }
 
 healthy() {
   local tries=0
@@ -87,6 +89,10 @@ activate() {
 
   new=$BASE/versions/$(date +%Y%m%d-%H%M%S)-$(printf %.7s "$version")
   mv "$work/v" "$new"
+  # Les migrations doivent rester lisibles par l'ancienne version, au cas où elle est remise.
+  backup avant-mise-a-jour
+  as_site "$new" "$new/node" outils/migrer.mjs || { rm -rf "$new"; fail "mise à jour de la base refusée : l'ancienne version continue"; }
+
   previous=$(readlink "$BASE/actuel" || true)
   if ! start_version "$new"; then
     journalctl -u portfolio -n 20 --no-pager >&2 || true
@@ -120,13 +126,17 @@ previous_version() {
 }
 
 restore() {
-  local answer
+  local answer now
   [ -s "${1:-}" ] || fail "indiquez un fichier de $BACKUPS"
   tail -1 "$1" | grep -q 'Dump completed' || fail "ce fichier n'est pas une sauvegarde complète"
   printf 'Le contenu actuel du CV sera remplacé par %s. Tapez « oui » : ' "$(basename "$1")"; read -r answer
   [ "$answer" = oui ] || { echo "Rien n'a changé."; exit 0; }
   lock; backup avant-restauration
-  in_db mariadb < "$1"; echo "Restauration terminée."
+  in_db mariadb < "$1"
+  # Une ancienne sauvegarde peut ne pas avoir les dernières colonnes.
+  now=$(readlink "$BASE/actuel")
+  [ ! -f "$now/outils/migrer.mjs" ] || as_site "$now" "$now/node" outils/migrer.mjs
+  echo "Restauration terminée."
 }
 
 status() {

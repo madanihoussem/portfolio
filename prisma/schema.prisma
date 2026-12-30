@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "./generated/prisma"
 }
 
 datasource db {
@@ -36,6 +36,8 @@ model contact {
   permis         String?
   photo          String?
   poste          String
+  localisation   String?
+  linkedin       String?
   created_at     DateTime @default(now())
   updated_at     DateTime
 }

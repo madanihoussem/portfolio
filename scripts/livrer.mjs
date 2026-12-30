@@ -12,9 +12,9 @@ const cible = ".next/standalone";
 cpSync(".next/static", `${cible}/.next/static`, { recursive: true });
 cpSync("public", `${cible}/public`, { recursive: true });
 
-// Outil qui remplace le contenu du CV en base, utilisable sans npm sur le serveur.
+// Outils utilisables sans npm sur le serveur : mise à jour de la base et contenu du CV.
 await build({
-  entryPoints: { contenu: "prisma/seed.ts" },
+  entryPoints: { contenu: "prisma/seed.ts", migrer: "prisma/migrer.ts" },
   outdir: `${cible}/outils`,
   outExtension: { ".js": ".mjs" },
   bundle: true,
@@ -27,6 +27,8 @@ await build({
   },
   logLevel: "warning",
 });
+
+cpSync("prisma/migrations", `${cible}/prisma/migrations`, { recursive: true });
 
 copyFileSync(process.execPath, `${cible}/node`);
 chmodSync(`${cible}/node`, 0o755);

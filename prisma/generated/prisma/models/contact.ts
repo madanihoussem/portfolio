@@ -44,6 +44,8 @@ export type ContactMinAggregateOutputType = {
   permis: string | null
   photo: string | null
   poste: string | null
+  localisation: string | null
+  linkedin: string | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -58,6 +60,8 @@ export type ContactMaxAggregateOutputType = {
   permis: string | null
   photo: string | null
   poste: string | null
+  localisation: string | null
+  linkedin: string | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -72,6 +76,8 @@ export type ContactCountAggregateOutputType = {
   permis: number
   photo: number
   poste: number
+  localisation: number
+  linkedin: number
   created_at: number
   updated_at: number
   _all: number
@@ -96,6 +102,8 @@ export type ContactMinAggregateInputType = {
   permis?: true
   photo?: true
   poste?: true
+  localisation?: true
+  linkedin?: true
   created_at?: true
   updated_at?: true
 }
@@ -110,6 +118,8 @@ export type ContactMaxAggregateInputType = {
   permis?: true
   photo?: true
   poste?: true
+  localisation?: true
+  linkedin?: true
   created_at?: true
   updated_at?: true
 }
@@ -124,6 +134,8 @@ export type ContactCountAggregateInputType = {
   permis?: true
   photo?: true
   poste?: true
+  localisation?: true
+  linkedin?: true
   created_at?: true
   updated_at?: true
   _all?: true
@@ -225,6 +237,8 @@ export type ContactGroupByOutputType = {
   permis: string | null
   photo: string | null
   poste: string
+  localisation: string | null
+  linkedin: string | null
   created_at: Date
   updated_at: Date
   _count: ContactCountAggregateOutputType | null
@@ -262,6 +276,8 @@ export type contactWhereInput = {
   permis?: Prisma.StringNullableFilter<"contact"> | string | null
   photo?: Prisma.StringNullableFilter<"contact"> | string | null
   poste?: Prisma.StringFilter<"contact"> | string
+  localisation?: Prisma.StringNullableFilter<"contact"> | string | null
+  linkedin?: Prisma.StringNullableFilter<"contact"> | string | null
   created_at?: Prisma.DateTimeFilter<"contact"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"contact"> | Date | string
 }
@@ -276,6 +292,8 @@ export type contactOrderByWithRelationInput = {
   permis?: Prisma.SortOrderInput | Prisma.SortOrder
   photo?: Prisma.SortOrderInput | Prisma.SortOrder
   poste?: Prisma.SortOrder
+  localisation?: Prisma.SortOrderInput | Prisma.SortOrder
+  linkedin?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   _relevance?: Prisma.contactOrderByRelevanceInput
@@ -294,6 +312,8 @@ export type contactWhereUniqueInput = Prisma.AtLeast<{
   permis?: Prisma.StringNullableFilter<"contact"> | string | null
   photo?: Prisma.StringNullableFilter<"contact"> | string | null
   poste?: Prisma.StringFilter<"contact"> | string
+  localisation?: Prisma.StringNullableFilter<"contact"> | string | null
+  linkedin?: Prisma.StringNullableFilter<"contact"> | string | null
   created_at?: Prisma.DateTimeFilter<"contact"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"contact"> | Date | string
 }, "id" | "email">
@@ -308,6 +328,8 @@ export type contactOrderByWithAggregationInput = {
   permis?: Prisma.SortOrderInput | Prisma.SortOrder
   photo?: Prisma.SortOrderInput | Prisma.SortOrder
   poste?: Prisma.SortOrder
+  localisation?: Prisma.SortOrderInput | Prisma.SortOrder
+  linkedin?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   _count?: Prisma.contactCountOrderByAggregateInput
@@ -330,6 +352,8 @@ export type contactScalarWhereWithAggregatesInput = {
   permis?: Prisma.StringNullableWithAggregatesFilter<"contact"> | string | null
   photo?: Prisma.StringNullableWithAggregatesFilter<"contact"> | string | null
   poste?: Prisma.StringWithAggregatesFilter<"contact"> | string
+  localisation?: Prisma.StringNullableWithAggregatesFilter<"contact"> | string | null
+  linkedin?: Prisma.StringNullableWithAggregatesFilter<"contact"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"contact"> | Date | string
   updated_at?: Prisma.DateTimeWithAggregatesFilter<"contact"> | Date | string
 }
@@ -343,6 +367,8 @@ export type contactCreateInput = {
   permis?: string | null
   photo?: string | null
   poste: string
+  localisation?: string | null
+  linkedin?: string | null
   created_at?: Date | string
   updated_at: Date | string
 }
@@ -357,6 +383,8 @@ export type contactUncheckedCreateInput = {
   permis?: string | null
   photo?: string | null
   poste: string
+  localisation?: string | null
+  linkedin?: string | null
   created_at?: Date | string
   updated_at: Date | string
 }
@@ -370,6 +398,8 @@ export type contactUpdateInput = {
   permis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poste?: Prisma.StringFieldUpdateOperationsInput | string
+  localisation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -384,6 +414,8 @@ export type contactUncheckedUpdateInput = {
   permis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poste?: Prisma.StringFieldUpdateOperationsInput | string
+  localisation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -398,6 +430,8 @@ export type contactCreateManyInput = {
   permis?: string | null
   photo?: string | null
   poste: string
+  localisation?: string | null
+  linkedin?: string | null
   created_at?: Date | string
   updated_at: Date | string
 }
@@ -411,6 +445,8 @@ export type contactUpdateManyMutationInput = {
   permis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poste?: Prisma.StringFieldUpdateOperationsInput | string
+  localisation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -425,6 +461,8 @@ export type contactUncheckedUpdateManyInput = {
   permis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poste?: Prisma.StringFieldUpdateOperationsInput | string
+  localisation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -445,6 +483,8 @@ export type contactCountOrderByAggregateInput = {
   permis?: Prisma.SortOrder
   photo?: Prisma.SortOrder
   poste?: Prisma.SortOrder
+  localisation?: Prisma.SortOrder
+  linkedin?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -463,6 +503,8 @@ export type contactMaxOrderByAggregateInput = {
   permis?: Prisma.SortOrder
   photo?: Prisma.SortOrder
   poste?: Prisma.SortOrder
+  localisation?: Prisma.SortOrder
+  linkedin?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -477,6 +519,8 @@ export type contactMinOrderByAggregateInput = {
   permis?: Prisma.SortOrder
   photo?: Prisma.SortOrder
   poste?: Prisma.SortOrder
+  localisation?: Prisma.SortOrder
+  linkedin?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -501,6 +545,8 @@ export type contactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   permis?: boolean
   photo?: boolean
   poste?: boolean
+  localisation?: boolean
+  linkedin?: boolean
   created_at?: boolean
   updated_at?: boolean
 }, ExtArgs["result"]["contact"]>
@@ -517,11 +563,13 @@ export type contactSelectScalar = {
   permis?: boolean
   photo?: boolean
   poste?: boolean
+  localisation?: boolean
+  linkedin?: boolean
   created_at?: boolean
   updated_at?: boolean
 }
 
-export type contactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nom" | "prenom" | "date_naissance" | "telephone" | "email" | "permis" | "photo" | "poste" | "created_at" | "updated_at", ExtArgs["result"]["contact"]>
+export type contactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nom" | "prenom" | "date_naissance" | "telephone" | "email" | "permis" | "photo" | "poste" | "localisation" | "linkedin" | "created_at" | "updated_at", ExtArgs["result"]["contact"]>
 
 export type $contactPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "contact"
@@ -536,6 +584,8 @@ export type $contactPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     permis: string | null
     photo: string | null
     poste: string
+    localisation: string | null
+    linkedin: string | null
     created_at: Date
     updated_at: Date
   }, ExtArgs["result"]["contact"]>
@@ -916,6 +966,8 @@ export interface contactFieldRefs {
   readonly permis: Prisma.FieldRef<"contact", 'String'>
   readonly photo: Prisma.FieldRef<"contact", 'String'>
   readonly poste: Prisma.FieldRef<"contact", 'String'>
+  readonly localisation: Prisma.FieldRef<"contact", 'String'>
+  readonly linkedin: Prisma.FieldRef<"contact", 'String'>
   readonly created_at: Prisma.FieldRef<"contact", 'DateTime'>
   readonly updated_at: Prisma.FieldRef<"contact", 'DateTime'>
 }

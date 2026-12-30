@@ -17,7 +17,8 @@ Relancez cette commande après une modification de `deploy/`, du PDF du CV ou de
 ## Ensuite, sur le serveur
 
 - `sudo portfolio` affiche toutes les commandes : `etat`, `contenu`, `sauvegarder`, `restaurer`, `version-precedente`.
-- **Modifier le CV :** changez `prisma/seed.ts`, fusionnez, puis lancez `sudo portfolio contenu`. Une mise en ligne seule ne touche jamais à la base.
+- **Modifier le CV :** changez `prisma/seed.ts`, fusionnez, puis lancez `sudo portfolio contenu`. Une mise en ligne seule ne remplace jamais le contenu.
+- **Ajouter une colonne :** créez une migration dans `prisma/migrations`. Elle est appliquée à la mise en ligne, après une sauvegarde de la base.
 - Journaux : `sudo journalctl -u portfolio` (site) et `sudo journalctl -u portfolio-activer` (mises en ligne).
 
 | Emplacement | Contenu |
