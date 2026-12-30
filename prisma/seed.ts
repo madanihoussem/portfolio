@@ -22,6 +22,8 @@ const contact = {
   telephone: '+33 6 98 07 42 17',
   permis: 'B',
   poste: 'Développeur Full Stack PHP / Python',
+  localisation: 'Juvisy-sur-Orge (91), mobile sur toute la France',
+  linkedin: 'https://www.linkedin.com/in/madani-houssem',
 }
 
 const competences: Record<string, string[]> = {

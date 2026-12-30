@@ -2,12 +2,13 @@
 # Installe livraison.tar.gz dans un dossier vide et vérifie le site avec une vraie base.
 # Demande une base vide, indiquée par les variables DB_*.
 set -eu
-migration=$PWD/prisma/migrations/0_init/migration.sql
 dossier=$(mktemp -d)
 tar -xzf livraison.tar.gz -C "$dossier"
-MYSQL_PWD=$DB_PASSWORD mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < "$migration"
 cd "$dossier"
 
+# Deux fois : la base ne doit pas être modifiée une seconde fois.
+./node outils/migrer.mjs
+./node outils/migrer.mjs | grep -q 'déjà à jour'
 # Deux fois : le contenu ne doit pas être en double.
 ./node outils/contenu.mjs
 ./node outils/contenu.mjs
@@ -26,6 +27,8 @@ demande() { code -X POST -H 'Content-Type: application/json' -H 'Sec-Fetch-Site:
 page=$(curl -fsS $site/)
 verifier "version dans la page" "$(echo "$page" | grep -c "data-version=\"$SITE_VERSION\"")" 1
 verifier "expérience SPE7 affichée une fois" "$(echo "$page" | sed 's/<script.*//' | grep -o 'Villebon-sur-Yvette' | wc -l | tr -d ' ')" 1
+verifier "lien LinkedIn" "$(echo "$page" | grep -c 'href="https://www.linkedin.com/in/madani-houssem"')" 1
+verifier "ville" "$(echo "$page" | grep -c '<span>Juvisy-sur-Orge (91), mobile')" 1
 style=$(echo "$page" | grep -oE '/_next/static/[^"]+\.css' | head -1)
 verifier "feuille de style" "$(code "$site$style")" 200
 for chemin in /robots.txt /sitemap.xml /opengraph-image.png /icon.png; do verifier "$chemin" "$(code $site$chemin)" 200; done

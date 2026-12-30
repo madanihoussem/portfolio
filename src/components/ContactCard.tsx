@@ -1,10 +1,10 @@
 export const revalidate = 0;
-import { prisma } from "@/lib/prisma";
-import { site } from "@/lib/site";
+import { getContact } from "@/lib/contact";
 import CvDownload from "@/components/CvDownload";
 
-async function getContact() {
-  return prisma.contact.findFirst();
+/** « https://www.linkedin.com/in/nom/ » devient « in/nom ». */
+function nomLinkedin(url: string) {
+  return url.replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "");
 }
 
 export default async function ContactCard() {
@@ -82,39 +82,43 @@ export default async function ContactCard() {
             }
           />
 
-          <InfoItem
-            value="Juvisy-sur-Orge (91), mobile sur toute la France"
-            icon={
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  stroke="currentColor"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  stroke="currentColor"
-                />
-              </svg>
-            }
-          />
+          {contact.localisation && (
+            <InfoItem
+              value={contact.localisation}
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                    stroke="currentColor"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                    stroke="currentColor"
+                  />
+                </svg>
+              }
+            />
+          )}
 
-          <InfoItem
-            value="in/madani-houssem"
-            href={site.linkedin}
-            icon={
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-4 0v7h-4v-7a6 6 0 016-6zM2 9h4v12H2zM6 4a2 2 0 11-4 0 2 2 0 014 0z"
-              />
-            }
-          />
+          {contact.linkedin && (
+            <InfoItem
+              value={nomLinkedin(contact.linkedin)}
+              href={contact.linkedin}
+              icon={
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-4 0v7h-4v-7a6 6 0 016-6zM2 9h4v12H2zM6 4a2 2 0 11-4 0 2 2 0 014 0z"
+                />
+              }
+            />
+          )}
 
           {contact.permis && (
             <InfoItem

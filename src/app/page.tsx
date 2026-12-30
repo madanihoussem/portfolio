@@ -8,6 +8,7 @@ import Competences from "@/components/Competences";
 import Langues from "@/components/Langues";
 import CentresInteret from "@/components/CentresInteret";
 import Footer from "@/components/Footer";
+import { getContact } from "@/lib/contact";
 import { site } from "@/lib/site";
 
 // Le contenu vient de la base : la page est générée à chaque visite.
@@ -28,27 +29,29 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ProfilePage",
-  url: site.url,
-  inLanguage: "fr",
-  mainEntity: {
-    "@type": "Person",
-    name: site.nom,
-    givenName: "Houssem",
-    familyName: "MADANI",
-    jobTitle: site.poste,
-    description: site.description,
-    url: site.url,
-    sameAs: [site.linkedin],
-    worksFor: { "@type": "Organization", name: "SPE7" },
-    knowsAbout: ["PHP", "Symfony", "Laravel", "Python", "Django", "JavaScript", "Vue.js", "React", "DevOps"],
-    knowsLanguage: ["fr", "ar", "en", "de"],
-  },
-};
+export default async function Home() {
+  const contact = await getContact();
 
-export default function Home() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url: site.url,
+    inLanguage: "fr",
+    mainEntity: {
+      "@type": "Person",
+      name: site.nom,
+      givenName: "Houssem",
+      familyName: "MADANI",
+      jobTitle: contact?.poste ?? site.poste,
+      description: site.description,
+      url: site.url,
+      sameAs: contact?.linkedin ? [contact.linkedin] : undefined,
+      worksFor: { "@type": "Organization", name: "SPE7" },
+      knowsAbout: ["PHP", "Symfony", "Laravel", "Python", "Django", "JavaScript", "Vue.js", "React", "DevOps"],
+      knowsLanguage: ["fr", "ar", "en", "de"],
+    },
+  };
+
   return (
     <>
       <script
